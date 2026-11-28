@@ -1,40 +1,27 @@
-# Syed Muntazir Mehdi — Interactive 3D Portfolio
+# Syed Muntazir Mehdi — Creative AI Universe Portfolio
 
-An original 3D portfolio starter built with HTML, CSS, JavaScript and Three.js.
+A hybrid portfolio: an animated Three.js cosmic scene with orbiting, clickable planets, alongside conventional responsive sections for About, Experience, Skills, Projects, Education, Research and Contact.
 
 ## Run locally
-Because this project uses JavaScript modules, run it through a local web server (not by double-clicking `index.html`).
+This site uses JavaScript modules. Serve the folder with a local web server rather than opening index.html directly.
 
-Easy option:
-1. Open this folder in Visual Studio Code.
-2. Install the **Live Server** extension.
-3. Right-click `index.html` → **Open with Live Server**.
-
-Or use Python:
 ```bash
 python -m http.server 8000
 ```
-Then visit http://localhost:8000
+Then visit http://localhost:8000.
 
-## Deploy to GitHub Pages
-1. Create a GitHub repository named `YOUR-USERNAME.github.io`.
-2. Upload all files and folders in this project to the repository root.
-3. Open repository **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch `main` and folder `/ (root)`, then Save.
-6. Wait for deployment and open `https://YOUR-USERNAME.github.io/`.
+## Deploy with GitHub Pages
+1. Merge the redesign branch into main.
+2. Open repository Settings → Pages.
+3. Select Deploy from a branch, choose main and /(root), then Save.
+4. Wait for GitHub Pages to publish the site.
 
-## Personalize
-Edit `data.js` to update your introduction, contact details, experience, education, skills, projects and research interests.
-
-Before publishing:
-- Replace `REPLACE-WITH-YOUR-USERNAME` in `data.js`.
-- Check all dates and professional descriptions.
-- Add your CV PDF and a download button if desired.
-- Add your own photograph and project screenshots only if you want them.
-- Review all content for accuracy and remove any confidential employer information.
+## Portfolio content
+Edit data.js to update the profile, work history, education, skills, projects, research interests and certificates. The assistant uses this same local data and does not call a paid AI API.
 
 ## Notes
-- The 3D scene uses Three.js from a public CDN, so an internet connection is required to load the 3D library and Google Fonts.
-- The assistant is a local scripted demo with predefined answers. It is not connected to an external AI model and does not send visitor messages to an AI service.
-- This project is a starting version. We can extend it with a richer room, custom 3D models, accessible mobile navigation, a CV download, and a real AI backend later.
+- Three.js and Google Fonts load from public CDNs, so visitors need an internet connection.
+- The 3D universe includes a starfield, central world, orbiting planets, camera drag and zoom. Planet clicks jump to matching portfolio sections.
+- The layout falls back to ordinary responsive portfolio sections on smaller screens.
+- Employer project details are intentionally generalized to avoid exposing confidential banking information.
+- Add the latest CV PDF and an optional profile photo after reviewing the final content.
