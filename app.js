@@ -157,7 +157,8 @@ const historyKey="muntazir-portfolio-chat-v1";
 let history=[];
 try{history=JSON.parse(sessionStorage.getItem(historyKey)||"[]");if(!Array.isArray(history))history=[];}catch{history=[];}
 function renderMessage(text,kind){const p=document.createElement("p");p.className=kind;p.textContent=text;messages.appendChild(p);messages.scrollTop=messages.scrollHeight;return p;}
-history.slice(-24).forEach(m=>renderMessage(m.text,m.kind));
+history=history.filter(m=>m&&typeof m.text==="string"&&(m.kind==="bot"||m.kind==="user")).slice(-24);
+history.forEach(m=>renderMessage(m.text,m.kind));
 function openAssistant(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");launcher.setAttribute("aria-expanded","true");setTimeout(()=>input.focus(),80);}
 function closeAssistant(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");launcher.setAttribute("aria-expanded","false");launcher.focus();}
 launcher.addEventListener("click",openAssistant);$("#assistantClose").addEventListener("click",closeAssistant);

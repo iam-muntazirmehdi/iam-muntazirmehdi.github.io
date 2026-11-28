@@ -73,9 +73,9 @@ if(!calm&&matchMedia("(pointer:fine)").matches)hero.addEventListener("pointermov
 
 // Hidden level: five data cores unlock Level 2.
 const KEY="muntazir-cores";
-let found=new Set();
-try{found=new Set(JSON.parse(sessionStorage.getItem(KEY)||"[]"))}catch{}
 const places=[["about","start where my story begins"],["experience","look along my career path"],["skills","check my toolkit"],["projects","search my selected work"],["education","visit the learning trajectory"]];
+let found=new Set();
+try{const saved=JSON.parse(sessionStorage.getItem(KEY)||"[]");if(Array.isArray(saved))found=new Set(saved.filter(id=>places.some(p=>p[0]===id)))}catch{found=new Set()}
 const toast=make("div","toast");toast.setAttribute("role","status");document.body.append(toast);
 let toastTimer=0;
 const say=text=>{toast.textContent=text;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3600)};
