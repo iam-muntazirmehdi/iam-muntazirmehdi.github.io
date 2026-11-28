@@ -118,7 +118,7 @@ try{
   central.rotation.y=t*.045;continents.rotation.y=-t*.08;ringA.rotation.z=t*.08;ringB.rotation.z=-t*.055;moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;
   planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});
   if(cameraTarget){camera.position.x+=(cameraTarget.x*.28-camera.position.x)*Math.min(1,delta*2.5);camera.position.y+=(cameraTarget.y-camera.position.y)*Math.min(1,delta*2.5);camera.position.z+=(cameraTarget.z-camera.position.z)*Math.min(1,delta*2.5);}
-  renderer.render(scene,camera);animationFrame=requestAnimationFrame(renderFrame);
+  composer.render();animationFrame=requestAnimationFrame(renderFrame);
  }
  const observer=new IntersectionObserver(entries=>{sceneVisible=entries[0]?.isIntersecting??true;scheduleRender();},{threshold:0});
  observer.observe(mount);
