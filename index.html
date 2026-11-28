@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b16" />
+  <meta name="description" content="The interactive 3D portfolio of Syed Muntazir Mehdi, Software Engineer." />
+  <title>Syed Muntazir Mehdi | Interactive Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene" aria-label="Interactive 3D portfolio scene"></div>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Home"><span class="brand-mark">M</span><span>MUNT AZIR<span class="brand-dot">.</span></span></a>
+    <div class="topbar-right">
+      <span class="status"><i></i> AVAILABLE FOR RESEARCH & COLLABORATION</span>
+      <button class="sound-toggle" id="soundToggle" title="Toggle ambience" aria-label="Toggle ambience">◖))</button>
+    </div>
+  </header>
+
+  <main class="interface">
+    <section class="hero-panel glass">
+      <p class="eyebrow"><span class="eyebrow-line"></span> SOFTWARE ENGINEER · KARACHI, PAKISTAN</p>
+      <h1>Building digital<br><span>experiences</span> with purpose.</h1>
+      <p class="hero-copy">I'm <strong>Syed Muntazir Mehdi</strong> — a software engineer interested in full-stack development, computer vision and practical AI.</p>
+      <div class="hero-actions">
+        <button class="primary-btn" data-open="about">Explore my world <span>↗</span></button>
+        <button class="text-btn" data-open="projects">View projects</button>
+      </div>
+      <div class="hero-meta"><span>01 / 06</span><span class="meta-line"></span><span>INTERACTIVE PORTFOLIO</span></div>
+    </section>
+
+    <aside class="scene-hint glass">
+      <span class="hint-orbit">✳</span>
+      <span><b>Explore the room</b><small>Drag to look around · Select a panel</small></span>
+    </aside>
+
+    <nav class="quick-nav glass" aria-label="Portfolio navigation">
+      <button data-open="about"><span>01</span> About</button>
+      <button data-open="experience"><span>02</span> Experience</button>
+      <button data-open="skills"><span>03</span> Skills</button>
+      <button data-open="projects"><span>04</span> Projects</button>
+      <button data-open="research"><span>05</span> Research</button>
+      <button data-open="contact"><span>06</span> Contact</button>
+    </nav>
+
+    <button class="assistant-launch glass" id="assistantLaunch">
+      <span class="assistant-avatar">✦</span>
+      <span><b>Ask my AI assistant</b><small>Get to know my work</small></span>
+      <span class="launch-arrow">↗</span>
+    </button>
+  </main>
+
+  <section class="detail-modal" id="detailModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <article class="detail-card glass">
+      <button class="close-btn" data-close aria-label="Close">×</button>
+      <p class="eyebrow" id="detailEyebrow">PORTFOLIO / ABOUT</p>
+      <h2 id="detailTitle">About me</h2>
+      <div id="detailContent" class="detail-content"></div>
+    </article>
+  </section>
+
+  <section class="assistant-panel glass" id="assistantPanel" aria-hidden="true">
+    <div class="assistant-header">
+      <div class="assistant-avatar">✦</div>
+      <div><b>Muntazir's Assistant</b><small><i></i> Portfolio knowledge base · Online</small></div>
+      <button class="close-btn" id="assistantClose" aria-label="Close assistant">×</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="message assistant-message">Hello! I'm Muntazir's virtual portfolio assistant. Ask me about his background, experience, projects, skills or research interests.</div>
+    </div>
+    <div class="suggestions">
+      <button data-question="Give me a short introduction about Muntazir.">Introduction</button>
+      <button data-question="Tell me about his experience.">Experience</button>
+      <button data-question="What projects has he worked on?">Projects</button>
+      <button data-question="What are his research interests?">Research</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" autocomplete="off" placeholder="Ask something about Muntazir..." aria-label="Ask a question">
+      <button type="submit" aria-label="Send message">↑</button>
+    </form>
+    <p class="assistant-disclaimer">This is a portfolio demo assistant using a predefined knowledge base, not a live AI service.</p>
+  </section>
+
+  <footer class="footer"><span>© <span id="year"></span> Syed Muntazir Mehdi</span><span>DESIGNED & BUILT WITH CURIOSITY</span></footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
