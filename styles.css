@@ -16,3 +16,32 @@
 @keyframes planetGlow{from{filter:saturate(1);box-shadow:inset -28px -22px 55px #02040e,inset 15px 12px 35px #8beeff55,0 0 42px #56dfff55,0 0 110px #7666ff44}to{filter:saturate(1.35);box-shadow:inset -28px -22px 55px #02040e,inset 15px 12px 35px #8beeff77,0 0 58px #56dfff88,0 0 145px #7666ff66}}
 @keyframes orbitSweep{to{transform:translateY(-50%) rotate(336deg)}}
 @media(max-width:620px){#universe{top:270px;width:100%;height:370px;z-index:0}.hero-visual:before{width:215px;height:215px;right:50%;top:50%;transform:translate(50%,-50%)}.hero-visual:after{width:290px;height:100px;right:50%;top:50%;transform:translate(50%,-50%) rotate(-24deg)}}
+
+/* PHASE 1 BUG FIXES — single Three.js planet, stable hero canvas and mobile flow */
+.hero{position:relative;isolation:isolate;overflow:visible;min-height:625px}
+.hero-copy{position:relative;z-index:2;width:51%;pointer-events:auto}
+.hero-visual{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden}
+.hero-visual:before,.hero-visual:after{content:none!important;display:none!important}
+#universe{position:absolute;top:0;right:0;left:auto;width:65%;height:100%;z-index:0;pointer-events:auto;overflow:hidden;mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 12%,#000 28%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 12%,#000 28%)}
+#universe canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.hero-visual .visual-label,.hero-visual .orbit-caption,.hero-visual .visual-instruction{z-index:2}
+.hero-visual .visual-label{right:1%;top:8%}
+.hero-visual .caption-one{left:41%;top:40%}
+.hero-visual .caption-two{right:0;top:62%}
+.hero-visual .visual-instruction{right:1%;bottom:5%}
+#universe.explore-mode{position:relative;inset:auto;width:min(100%,1100px);height:min(72vh,720px);margin:25px auto;border:1px solid var(--line);border-radius:22px;overflow:hidden;mask-image:none;-webkit-mask-image:none;box-shadow:0 0 55px #55dfff22}
+#universe.explore-mode canvas{touch-action:none}
+@media(max-width:850px) and (min-width:621px){
+ .hero{min-height:590px}.hero-copy{width:56%}#universe{width:65%}
+}
+@media(max-width:620px){
+ .hero{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding-top:35px;overflow:visible}
+ .hero-copy{width:100%;padding:20px 0 24px;z-index:2}
+ .hero-visual{position:relative;inset:auto;width:100%;height:350px;flex:0 0 350px;overflow:visible;margin:0;z-index:1}
+ #universe{position:absolute;inset:0;width:100%;height:100%;mask-image:linear-gradient(180deg,transparent 0%,#000 12%,#000 88%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 12%,#000 88%,transparent 100%)}
+ .hero-visual .label-top{right:2%;top:2%}
+ .hero-visual .caption-one{left:0;top:43%}
+ .hero-visual .caption-two{right:0;top:68%}
+ .hero-visual .visual-instruction{right:2%;bottom:1%}
+ #universe.explore-mode{position:relative;inset:auto;width:90vw;height:62vh;margin:18px auto}
+}
