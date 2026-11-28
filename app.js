@@ -92,7 +92,7 @@ renderer.domElement.addEventListener("wheel",e=>{
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(planetObjects.map(x=>x.planet),false);if(hits.length)openSection(hits[0].object.userData.key)});
 const clock=new THREE.Clock();
-function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();if(w>0&&h>0)renderer.setSize(w,h)}
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(w<=0||h<=0)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 resize();addEventListener("resize",resize);
 let sceneVisible=true,pageVisible=!document.hidden,contextLost=false,animationFrame=0;
 function scheduleRender(){
