@@ -95,30 +95,36 @@ const clock=new THREE.Clock();
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();if(w>0&&h>0)renderer.setSize(w,h)}
 resize();addEventListener("resize",resize);
 let sceneVisible=true,pageVisible=!document.hidden,contextLost=false,animationFrame=0;
-const visibilityObserver=new IntersectionObserver(entries=>{sceneVisible=entries[0]?.isIntersecting??true;},{threshold:0});
-visibilityObserver.observe(mount);
-document.addEventListener("visibilitychange",()=>{pageVisible=!document.hidden;});
+function scheduleRender(){
+ if(!renderer||contextLost)return;
+ if(reducedMotion.matches||!pageVisible||!sceneVisible){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;renderer.render(scene,camera);return;}
+ if(!animationFrame)animationFrame=requestAnimationFrame(renderFrame);
+}
+const visibilityObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{sceneVisible=entries[0]?.isIntersecting??true;scheduleRender();},{threshold:0}):null;
+if(visibilityObserver)visibilityObserver.observe(mount);
+document.addEventListener("visibilitychange",()=>{pageVisible=!document.hidden;scheduleRender();});
 renderer.domElement.tabIndex=0;
 renderer.domElement.setAttribute("role","img");
 renderer.domElement.setAttribute("aria-label","Interactive 3D galaxy. Use number keys 1 to 6 to navigate to Projects, Experience, Skills, Research, Education and Contact.");
 renderer.domElement.addEventListener("keydown",e=>{const keys={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(keys[e.key]){e.preventDefault();openSection(keys[e.key]);}});
-renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;mount.innerHTML=fallbackMarkup;mount.classList.add("webgl-fallback");},{passive:false});
-renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;mount.classList.remove("webgl-fallback");mount.replaceChildren(renderer.domElement);resize();});
-function animate(){
- animationFrame=requestAnimationFrame(animate);
- if(!pageVisible||!sceneVisible||contextLost)return;
+renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;mount.innerHTML=fallbackMarkup;mount.classList.add("webgl-fallback");},{passive:false});
+renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;mount.classList.remove("webgl-fallback");mount.replaceChildren(renderer.domElement);resize();scheduleRender();});
+function renderFrame(){
+ animationFrame=0;
+ if(contextLost||!pageVisible||!sceneVisible||reducedMotion.matches){scheduleRender();return;}
  const t=clock.getElapsedTime();
- if(!reducedMotion.matches){
-  world.rotation.y+=(targetRot-world.rotation.y)*.035;
-  world.rotation.x+=((-.08+targetTilt)-world.rotation.x)*.035;
-  core.rotation.y=t*.045;land.rotation.y=-t*.08;halo.rotation.z=t*.08;halo2.rotation.z=-t*.055;
-  moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;
-  planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});
-  sunLight.intensity=90+Math.sin(t*1.2)*10;
- }
+ world.rotation.y+=(targetRot-world.rotation.y)*.035;
+ world.rotation.x+=((-.08+targetTilt)-world.rotation.x)*.035;
+ core.rotation.y=t*.045;land.rotation.y=-t*.08;halo.rotation.z=t*.08;halo2.rotation.z=-t*.055;
+ moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;
+ planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});
+ sunLight.intensity=90+Math.sin(t*1.2)*10;
  renderer.render(scene,camera);
+ animationFrame=requestAnimationFrame(renderFrame);
 }
-animate();
+if(typeof reducedMotion.addEventListener==="function")reducedMotion.addEventListener("change",scheduleRender);
+else if(typeof reducedMotion.addListener==="function")reducedMotion.addListener(scheduleRender);
+scheduleRender();
 }
 
 function openSection(key){const el=document.getElementById(key);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
