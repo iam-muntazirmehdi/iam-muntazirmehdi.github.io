@@ -101,8 +101,8 @@ try{
  renderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>5)dragged=true;targetRotation+=dx*.004;targetTilt=THREE.MathUtils.clamp(targetTilt+dy*.002,-.35,.35);lastX=e.clientX;lastY=e.clientY});
  renderer.domElement.addEventListener("pointerup",()=>dragging=false);
  renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
- renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(planetObjects.map(x=>x.planet),false)[0];if(hit){const item=planetObjects.find(x=>x.planet===hit.object);if(item){cameraTarget={x:item.planet.position.x,y:1.2,z:Math.max(9,item.def.orbit+5),section:item.def.key};setTimeout(()=>goTo(item.def.key),380);}}});
- renderer.domElement.addEventListener("keydown",e=>{const map={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(map[e.key]){e.preventDefault();goTo(map[e.key]);}});
+ renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(planetObjects.map(x=>x.planet),false)[0];if(hit){const item=planetObjects.find(x=>x.planet===hit.object);if(item){cameraTarget={x:item.planet.position.x,y:1.2,z:Math.max(9,item.def.orbit+5),section:item.def.key};setTimeout(()=>{setExplore(false);goTo(item.def.key)},380);}}});
+ renderer.domElement.addEventListener("keydown",e=>{const map={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(map[e.key]){e.preventDefault();setExplore(false);goTo(map[e.key]);}});
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;fallbackNode=document.createElement("div");fallbackNode.innerHTML=fallback;mount.appendChild(fallbackNode);mount.classList.add("webgl-fallback");});
  renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;fallbackNode?.remove();fallbackNode=null;mount.classList.remove("webgl-fallback");resize();scheduleRender();});
  // Additive material and sprite glow provide atmosphere without full-screen postprocessing.
@@ -124,7 +124,9 @@ try{
  if(reduced.addEventListener)reduced.addEventListener("change",scheduleRender);else reduced.addListener(scheduleRender);
  scheduleRender();
 }catch(error){console.warn("Three.js scene could not be initialized; using accessible fallback.",error);mount.innerHTML=fallback;mount.classList.add("webgl-fallback");}
-viewToggle.addEventListener("click",()=>{exploreMode=!exploreMode;viewToggle.setAttribute("aria-pressed",String(exploreMode));viewToggle.textContent=exploreMode?"Exit 3D Explore":"Explore 3D";mount.classList.toggle("explore-mode",exploreMode);viewToggle.classList.toggle("is-explore",exploreMode);if(exploreMode){mount.scrollIntoView({behavior:reduced.matches?"auto":"smooth",block:"center"});}else goTo("home");});
+function setExplore(on){if(exploreMode===on)return;exploreMode=on;viewToggle.setAttribute("aria-pressed",String(on));viewToggle.textContent=on?"Exit 3D Explore":"Explore 3D";mount.classList.toggle("explore-mode",on);viewToggle.classList.toggle("is-explore",on);document.body.style.overflow=on?"hidden":"";if(!on){cameraTarget=null;camera?.position.set(0,1.3,18);}}
+viewToggle.addEventListener("click",()=>{if(!exploreMode)goTo("home");setExplore(!exploreMode);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setExplore(false);});
 
 // Scroll reveals, section-aware nav, progress and top control.
 const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");revealObserver.unobserve(entry.target);}}),{threshold:.12});

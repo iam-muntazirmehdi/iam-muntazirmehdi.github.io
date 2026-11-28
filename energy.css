@@ -196,3 +196,14 @@ body.locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .hero:before,.hero-slide,.hero-slide.is-active,.primary{animation:none!important;transition:none!important}
 }
+
+/* Layout fixes: centre the 3D scene, stop sideways shifting, repair Explore 3D. */
+main{overflow-x:clip}
+.hero{overflow:visible}
+.hero:before{inset:7% -4vw 4%}
+.hero-visual{transform:none;opacity:1;min-height:0;max-height:none}
+#universe.explore-mode{border-radius:24px;overflow:hidden}
+.hero:has(.explore-mode) .hero-visual:before{display:none}
+.hero:has(.explore-mode) .hero-visual{z-index:60}
+.hero:has(.explore-mode) .hero-visual>:not(#universe){display:none}
+.topbar:has(.is-explore) .availability{visibility:hidden}
