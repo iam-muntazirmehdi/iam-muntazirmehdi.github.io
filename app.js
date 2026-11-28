@@ -40,7 +40,7 @@ const fallback='<div class="universe-fallback"><strong>3D scene unavailable</str
 let fallbackNode=null;
 try{
  const compact=window.matchMedia("(max-width:700px)").matches;
- renderer=new THREE.WebGLRenderer({antialias:!compact,alpha:true,powerPreference:"high-performance"});
+ renderer=new THREE.WebGLRenderer({antialias:!compact,alpha:true,powerPreference:compact?"low-power":"high-performance"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compact?1:1.35));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
