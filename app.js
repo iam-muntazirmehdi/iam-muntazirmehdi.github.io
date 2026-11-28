@@ -1,13 +1,18 @@
 import * as THREE from "three";
-import { profile } from "./data.js?v=3";
+import { profile } from "./data.js?v=4";
 
 // Cosmic scene: an animated starfield, central planet, orbiting worlds and clickable project planets.
 const mount=document.querySelector("#universe");
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+const fallbackMarkup='<div class="universe-fallback"><span class="fallback-orbit" aria-hidden="true">✦</span><strong>3D scene unavailable</strong><p>Your browser or device could not initialize WebGL. You can still explore every section below.</p><div><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#skills">Skills</a></div></div>';
+let renderer=null;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
+catch(error){console.warn("WebGL unavailable; showing the accessible portfolio fallback.",error);if(mount){mount.innerHTML=fallbackMarkup;mount.classList.add("webgl-fallback");}}
+if(renderer){
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x050714,0.012);
 const camera=new THREE.PerspectiveCamera(42,1,0.1,160);
 camera.position.set(0,1.2,15);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -87,10 +92,40 @@ renderer.domElement.addEventListener("wheel",e=>{
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(planetObjects.map(x=>x.planet),false);if(hits.length)openSection(hits[0].object.userData.key)});
 const clock=new THREE.Clock();
-function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(w<=0||h<=0)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 resize();addEventListener("resize",resize);
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();world.rotation.y+=(targetRot-world.rotation.y)*.035;world.rotation.x+=((-.08+targetTilt)-world.rotation.x)*.035;core.rotation.y=t*.045;land.rotation.y=-t*.08;halo.rotation.z=t*.08;halo2.rotation.z=-t*.055;moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});sunLight.intensity=90+Math.sin(t*1.2)*10;renderer.render(scene,camera)}
-animate();
+let sceneVisible=true,pageVisible=!document.hidden,contextLost=false,animationFrame=0;
+function scheduleRender(){
+ if(!renderer||contextLost)return;
+ if(reducedMotion.matches||!pageVisible||!sceneVisible){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;renderer.render(scene,camera);return;}
+ if(!animationFrame)animationFrame=requestAnimationFrame(renderFrame);
+}
+const visibilityObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{sceneVisible=entries[0]?.isIntersecting??true;scheduleRender();},{threshold:0}):null;
+if(visibilityObserver)visibilityObserver.observe(mount);
+document.addEventListener("visibilitychange",()=>{pageVisible=!document.hidden;scheduleRender();});
+renderer.domElement.tabIndex=0;
+renderer.domElement.setAttribute("role","img");
+renderer.domElement.setAttribute("aria-label","Interactive 3D galaxy. Use number keys 1 to 6 to navigate to Projects, Experience, Skills, Research, Education and Contact.");
+renderer.domElement.addEventListener("keydown",e=>{const keys={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(keys[e.key]){e.preventDefault();openSection(keys[e.key]);}});
+renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;mount.innerHTML=fallbackMarkup;mount.classList.add("webgl-fallback");},{passive:false});
+renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;mount.classList.remove("webgl-fallback");mount.replaceChildren(renderer.domElement);resize();scheduleRender();});
+function renderFrame(){
+ animationFrame=0;
+ if(contextLost||!pageVisible||!sceneVisible||reducedMotion.matches){scheduleRender();return;}
+ const t=clock.getElapsedTime();
+ world.rotation.y+=(targetRot-world.rotation.y)*.035;
+ world.rotation.x+=((-.08+targetTilt)-world.rotation.x)*.035;
+ core.rotation.y=t*.045;land.rotation.y=-t*.08;halo.rotation.z=t*.08;halo2.rotation.z=-t*.055;
+ moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;
+ planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});
+ sunLight.intensity=90+Math.sin(t*1.2)*10;
+ renderer.render(scene,camera);
+ animationFrame=requestAnimationFrame(renderFrame);
+}
+if(typeof reducedMotion.addEventListener==="function")reducedMotion.addEventListener("change",scheduleRender);
+else if(typeof reducedMotion.addListener==="function")reducedMotion.addListener(scheduleRender);
+scheduleRender();
+}
 
 function openSection(key){const el=document.getElementById(key);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
 const viewToggle=document.getElementById("viewToggle");
@@ -117,18 +152,20 @@ document.getElementById("contactLinks").innerHTML='<a href="mailto:'+esc(profile
 
 // Local deterministic assistant based only on the published portfolio profile.
 const panel=document.getElementById("assistantPanel"),messages=document.getElementById("chatMessages"),input=document.getElementById("chatInput");
-function openAssistant(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");setTimeout(()=>input.focus(),80)}
-function closeAssistant(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true")}
+function openAssistant(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");document.getElementById("assistantLaunch").setAttribute("aria-expanded","true");setTimeout(()=>input.focus(),80)}
+function closeAssistant(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");document.getElementById("assistantLaunch").setAttribute("aria-expanded","false");document.getElementById("assistantLaunch").focus()}
 document.getElementById("assistantLaunch").addEventListener("click",openAssistant);
 document.getElementById("assistantClose").addEventListener("click",closeAssistant);
 function answer(q){const s=q.toLowerCase();
  if(/hello|hi |hey/.test(s))return "Hello! I'm Muntazir's portfolio guide. What would you like to explore?";
  // Project intent must be checked before generic "about" wording.
- if(/echo vision|ekyc|project|career portal/.test(s))return profile.projects.map(x=>x.name+" — "+x.stack+". "+x.description).join("\n\n");
+ if(/echo vision/.test(s)){const p=profile.projects.find(x=>/echo vision/i.test(x.name));return p?p.name+" — "+p.stack+". "+p.description:"Echo Vision details are not available in the portfolio data.";}
+ if(/ekyc|e-kyc/.test(s)){const p=profile.projects.find(x=>/ekyc/i.test(x.name));return p?p.name+" — "+p.stack+". "+p.description:"eKYC 360 details are not available in the portfolio data.";}
+ if(/project|career portal/.test(s))return profile.projects.map(x=>x.name+" — "+x.stack+". "+x.description).join("\n\n");
  if(/experience|career|work|job|bank/.test(s))return profile.experience.map(x=>x.role+" at "+x.company+" ("+x.period+"). "+x.description).join("\n\n");
  if(/skill|stack|technology|tool/.test(s))return Object.entries(profile.skills).map(x=>x[0]+": "+x[1].join(", ")).join("\n");
  if(/education|degree|university|study/.test(s))return profile.education.map(x=>x.degree+" — "+x.institution+" ("+x.period+"). "+x.detail).join("\n\n");
- if(/research|computer vision|nlp|security|artificial intelligence|\\bai\\b/.test(s))return "Research interests: "+profile.research.join(", ")+".";
+ if(/research|computer vision|nlp|security|artificial intelligence|\bai\b/.test(s))return "Research interests: "+profile.research.join(", ")+".";
  if(/certificate|course/.test(s))return "Certificates: "+profile.certificates.join("; ")+".";
  if(/contact|email|linkedin|github|phone/.test(s))return "Email: "+profile.email+"\\nPhone: "+profile.phone+"\\nLinkedIn: "+profile.linkedin+"\\nGitHub: "+profile.github;
  if(/who is|intro|about|background/.test(s))return profile.name+" is a "+profile.title+" based in "+profile.location+". "+profile.introduction+" "+profile.objective;
