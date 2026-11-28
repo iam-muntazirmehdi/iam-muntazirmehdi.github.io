@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { profile } from "./data.js?v=10";
+import { profile } from "./data.js?v=11";
 
 const $=(s,root=document)=>root.querySelector(s),$$=(s,root=document)=>[...root.querySelectorAll(s)];
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
