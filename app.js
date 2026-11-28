@@ -108,7 +108,7 @@ try{
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;fallbackNode=document.createElement("div");fallbackNode.innerHTML=fallback;mount.appendChild(fallbackNode);mount.classList.add("webgl-fallback");});
  renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;fallbackNode?.remove();fallbackNode=null;mount.classList.remove("webgl-fallback");resize();scheduleRender();});
  composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),1.2,.72,.18));
- function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);}
+ function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;const mobile=w<620;camera.fov=mobile?55:43;camera.position.z=mobile?16:18;world.scale.setScalar(mobile?.55:1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);}
  resize();
  if("ResizeObserver" in window)new ResizeObserver(resize).observe(mount);else window.addEventListener("resize",resize);
  let lastTime=0;
