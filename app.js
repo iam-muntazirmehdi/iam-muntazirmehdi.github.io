@@ -37,6 +37,7 @@ showSlide(0);startSlider();
 const mount=$("#universe"),viewToggle=$("#viewToggle");
 let renderer=null,scene=null,camera=null,planetObjects=[],animationFrame=0,sceneVisible=true,pageVisible=!document.hidden,contextLost=false,exploreMode=false,dragging=false,dragged=false,downX=0,downY=0,lastX=0,lastY=0,targetRotation=0,targetTilt=0,cameraTarget=null;
 const fallback='<div class="universe-fallback"><strong>3D scene unavailable</strong><p>Your browser could not initialize WebGL. The complete portfolio remains available below.</p><a href="#projects">Explore projects ↗</a></div>';
+let fallbackNode=null;
 try{
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));
@@ -97,8 +98,8 @@ try{
  renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
  renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(planetObjects.map(x=>x.planet),false)[0];if(hit){const item=planetObjects.find(x=>x.planet===hit.object);if(item){cameraTarget={x:item.planet.position.x,y:1.2,z:Math.max(9,item.def.orbit+5),section:item.def.key};setTimeout(()=>goTo(item.def.key),380);}}});
  renderer.domElement.addEventListener("keydown",e=>{const map={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(map[e.key]){e.preventDefault();goTo(map[e.key]);}});
- renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;mount.innerHTML=fallback;mount.classList.add("webgl-fallback");});
- renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;mount.classList.remove("webgl-fallback");mount.replaceChildren(renderer.domElement);resize();scheduleRender();});
+ renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;fallbackNode=document.createElement("div");fallbackNode.innerHTML=fallback;mount.appendChild(fallbackNode);mount.classList.add("webgl-fallback");});
+ renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;fallbackNode?.remove();fallbackNode=null;mount.classList.remove("webgl-fallback");resize();scheduleRender();});
  function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
  resize();
  if("ResizeObserver" in window)new ResizeObserver(resize).observe(mount);else window.addEventListener("resize",resize);
