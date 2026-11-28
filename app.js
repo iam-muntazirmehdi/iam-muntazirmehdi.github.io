@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { profile } from "./data.js";
+import { profile } from "./data.js?v=3";
 
 // Cosmic scene: an animated starfield, central planet, orbiting worlds and clickable project planets.
 const mount=document.querySelector("#universe");
