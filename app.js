@@ -1,5 +1,9 @@
 import * as THREE from "three";
-import { profile } from "./data.js?v=9";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { profile } from "./data.js?v=10";
 
 const $=(s,root=document)=>root.querySelector(s),$$=(s,root=document)=>[...root.querySelectorAll(s)];
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -35,12 +39,12 @@ showSlide(0);startSlider();
 
 // 3D solar portfolio universe. Renderer failure never blocks the rest of the site.
 const mount=$("#universe"),viewToggle=$("#viewToggle");
-let renderer=null,scene=null,camera=null,planetObjects=[],animationFrame=0,sceneVisible=true,pageVisible=!document.hidden,contextLost=false,exploreMode=false,dragging=false,dragged=false,downX=0,downY=0,lastX=0,lastY=0,targetRotation=0,targetTilt=0,cameraTarget=null;
+let renderer=null,scene=null,camera=null,composer=null,planetObjects=[],animationFrame=0,sceneVisible=true,pageVisible=!document.hidden,contextLost=false,exploreMode=false,dragging=false,dragged=false,downX=0,downY=0,lastX=0,lastY=0,targetRotation=0,targetTilt=0,cameraTarget=null;
 const fallback='<div class="universe-fallback"><strong>3D scene unavailable</strong><p>Your browser could not initialize WebGL. The complete portfolio remains available below.</p><a href="#projects">Explore projects ↗</a></div>';
 let fallbackNode=null;
 try{
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.25:1.65));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.15;
@@ -48,17 +52,21 @@ try{
  scene=new THREE.Scene();
  scene.fog=new THREE.FogExp2(0x050714,.012);
  camera=new THREE.PerspectiveCamera(43,1,.1,180);
- camera.position.set(0,1.3,16);
+ camera.position.set(0,1.3,18);
  scene.add(new THREE.AmbientLight(0x8c9bdc,1.25));
- const keyLight=new THREE.PointLight(0x74dfff,95,60);keyLight.position.set(0,1,0);scene.add(keyLight);
+ const keyLight=new THREE.PointLight(0x00e5ff,145,75);keyLight.position.set(-5,5,7);scene.add(keyLight);
+ const fillLight=new THREE.PointLight(0x8b5cff,115,70);fillLight.position.set(5,-3,5);scene.add(fillLight);
+ const rimLight=new THREE.PointLight(0xff2bd6,95,65);rimLight.position.set(1,4,-7);scene.add(rimLight);
  const violetLight=new THREE.PointLight(0x9a72ff,60,45);violetLight.position.set(7,4,-5);scene.add(violetLight);
  const world=new THREE.Group();scene.add(world);
  const makePlanet=(radius,color,roughness=.32,metalness=.5)=>new THREE.Mesh(new THREE.SphereGeometry(radius,40,32),new THREE.MeshStandardMaterial({color,roughness,metalness}));
  const central=new THREE.Group();world.add(central);
- const globe=makePlanet(2.05,0x243f78,.34,.48);central.add(globe);
- const aura=new THREE.Mesh(new THREE.SphereGeometry(2.16,40,32),new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.085,side:THREE.BackSide}));central.add(aura);
- const ringA=new THREE.Mesh(new THREE.TorusGeometry(2.72,.013,8,150),new THREE.MeshBasicMaterial({color:0x62dcff,transparent:true,opacity:.58}));ringA.rotation.x=1.08;central.add(ringA);
- const ringB=new THREE.Mesh(new THREE.TorusGeometry(3.04,.008,8,150),new THREE.MeshBasicMaterial({color:0x9a7bff,transparent:true,opacity:.35}));ringB.rotation.set(1.18,.22,.2);central.add(ringB);
+ const globe=makePlanet(2.05,0x244a86,.28,.42);globe.material.emissive=new THREE.Color(0x063c78);globe.material.emissiveIntensity=1.35;central.add(globe);
+ const aura=new THREE.Mesh(new THREE.SphereGeometry(2.18,48,36),new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.2,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));central.add(aura);
+ const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(2.32,48,36),new THREE.MeshBasicMaterial({color:0x8b5cff,transparent:true,opacity:.19,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));central.add(atmosphere);
+ const glowCanvas=document.createElement("canvas");glowCanvas.width=glowCanvas.height=256;const glowCtx=glowCanvas.getContext("2d");const glowGradient=glowCtx.createRadialGradient(128,128,12,128,128,128);glowGradient.addColorStop(0,"rgba(0,229,255,.48)");glowGradient.addColorStop(.32,"rgba(139,92,255,.22)");glowGradient.addColorStop(1,"rgba(255,43,214,0)");glowCtx.fillStyle=glowGradient;glowCtx.fillRect(0,0,256,256);const glowTexture=new THREE.CanvasTexture(glowCanvas);const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.set(0,0,-2.7);halo.scale.set(10.5,10.5,1);scene.add(halo);
+ const ringA=new THREE.Mesh(new THREE.TorusGeometry(2.72,.018,8,150),new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending}));ringA.rotation.x=1.08;central.add(ringA);
+ const ringB=new THREE.Mesh(new THREE.TorusGeometry(3.04,.012,8,150),new THREE.MeshBasicMaterial({color:0xff2bd6,transparent:true,opacity:.52,blending:THREE.AdditiveBlending}));ringB.rotation.set(1.18,.22,.2);central.add(ringB);
  const continents=new THREE.Group();central.add(continents);
  for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1),r=.025+Math.random()*.04;const dot=new THREE.Mesh(new THREE.SphereGeometry(r,8,8),new THREE.MeshBasicMaterial({color:i%4===0?0x9f8cff:0x64eaff}));dot.position.set(2.055*Math.sin(b)*Math.cos(a),2.055*Math.cos(b),2.055*Math.sin(b)*Math.sin(a));continents.add(dot);}
  const moonPivot=new THREE.Group();central.add(moonPivot);const moon=makePlanet(.22,0xd0c9ff,.2,.3);moon.position.x=2.8;moonPivot.add(moon);
@@ -68,19 +76,19 @@ try{
  const starGeo=new THREE.BufferGeometry();starGeo.setAttribute("position",new THREE.BufferAttribute(starPositions,3));starGeo.setAttribute("color",new THREE.BufferAttribute(starColors,3));
  const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({size:.075,vertexColors:true,transparent:true,opacity:.86,sizeAttenuation:true}));scene.add(stars);
  const destinations=[
-  {key:"projects",name:"Projects",color:0x8b78ff,radius:.63,orbit:5.2,speed:.23,phase:0},
-  {key:"experience",name:"Experience",color:0x48d9f2,radius:.53,orbit:6.7,speed:-.17,phase:2.1},
-  {key:"skills",name:"Skills",color:0x68e6b5,radius:.48,orbit:4.1,speed:.3,phase:4.2},
-  {key:"research",name:"Research",color:0xc08aff,radius:.58,orbit:7.9,speed:.12,phase:5.2},
-  {key:"education",name:"Education",color:0xffbd80,radius:.43,orbit:3.5,speed:-.25,phase:1.2},
-  {key:"contact",name:"Contact",color:0x78b9ff,radius:.42,orbit:8.8,speed:-.1,phase:3.2}
+  {key:"projects",name:"Projects",color:0x8b78ff,radius:.63,orbit:5.0,height:1.35,speed:.23,phase:0},
+  {key:"experience",name:"Experience",color:0x00e5ff,radius:.53,orbit:6.5,height:-1.35,speed:-.17,phase:2.1},
+  {key:"skills",name:"Skills",color:0x39ff9f,radius:.48,orbit:4.3,height:-2.35,speed:.3,phase:4.2},
+  {key:"research",name:"Research",color:0x8b5cff,radius:.58,orbit:8.4,height:2.45,speed:.12,phase:5.2},
+  {key:"education",name:"Education",color:0xff2bd6,radius:.43,orbit:3.7,height:.15,speed:-.25,phase:1.2},
+  {key:"contact",name:"Contact",color:0x78b9ff,radius:.42,orbit:9.6,height:-2.65,speed:-.1,phase:3.2}
  ];
  const labelSprite=label=>{const c=document.createElement("canvas");c.width=384;c.height=96;const ctx=c.getContext("2d");ctx.fillStyle="#e8f9ff";ctx.font="600 30px Arial";ctx.textAlign="center";ctx.fillText(label.toUpperCase(),192,48);const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sp.scale.set(1.8,.45,1);return sp};
  destinations.forEach((d,i)=>{
   const pivot=new THREE.Group();world.add(pivot);
-  const planet=makePlanet(d.radius,d.color,.24,.55);planet.position.x=d.orbit;planet.userData.key=d.key;pivot.add(planet);
+  const planet=makePlanet(d.radius,d.color,.2,.48);planet.material.emissive=new THREE.Color(d.color);planet.material.emissiveIntensity=.5;planet.position.set(d.orbit,d.height,0);planet.userData.key=d.key;pivot.add(planet);
   const glow=new THREE.Mesh(new THREE.SphereGeometry(d.radius*1.3,20,16),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.11,side:THREE.BackSide}));glow.position.copy(planet.position);pivot.add(glow);
-  const label=labelSprite(d.name);label.position.set(d.orbit+(i%2?-.65:.65),d.radius+.7,0);pivot.add(label);
+  const label=labelSprite(d.name);label.position.set(d.orbit+(i%2?-.95:.95),d.height+d.radius+.72,i%2?.35:-.35);label.scale.set(1.55,.39,1);pivot.add(label);
   const orbit=new THREE.Mesh(new THREE.TorusGeometry(d.orbit,.006,4,120),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.12}));orbit.rotation.x=Math.PI/2;world.add(orbit);
   planetObjects.push({pivot,planet,def:d});
  });
@@ -100,17 +108,18 @@ try{
  renderer.domElement.addEventListener("keydown",e=>{const map={"1":"projects","2":"experience","3":"skills","4":"research","5":"education","6":"contact"};if(map[e.key]){e.preventDefault();goTo(map[e.key]);}});
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;fallbackNode=document.createElement("div");fallbackNode.innerHTML=fallback;mount.appendChild(fallbackNode);mount.classList.add("webgl-fallback");});
  renderer.domElement.addEventListener("webglcontextrestored",()=>{contextLost=false;fallbackNode?.remove();fallbackNode=null;mount.classList.remove("webgl-fallback");resize();scheduleRender();});
- function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+ composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),1.2,.72,.18));composer.addPass(new OutputPass());
+ function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;const mobile=w<620;camera.fov=mobile?55:43;camera.position.z=mobile?16:18;world.scale.setScalar(mobile?.55:1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);}
  resize();
  if("ResizeObserver" in window)new ResizeObserver(resize).observe(mount);else window.addEventListener("resize",resize);
  let lastTime=0;
- function scheduleRender(){if(contextLost)return;if(reduced.matches||!pageVisible||!sceneVisible){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;renderer.render(scene,camera);return;}if(!animationFrame)animationFrame=requestAnimationFrame(renderFrame);}
+ function scheduleRender(){if(contextLost)return;if(reduced.matches||!pageVisible||!sceneVisible){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;composer.render();return;}if(!animationFrame)animationFrame=requestAnimationFrame(renderFrame);}
  function renderFrame(now){animationFrame=0;if(contextLost||!pageVisible||!sceneVisible||reduced.matches){scheduleRender();return;}const t=now*.001,delta=Math.min(.05,(now-lastTime)/1000||.016);lastTime=now;
   world.rotation.y+=(targetRotation-world.rotation.y)*.035;world.rotation.x+=((-.08+targetTilt)-world.rotation.x)*.035;
   central.rotation.y=t*.045;continents.rotation.y=-t*.08;ringA.rotation.z=t*.08;ringB.rotation.z=-t*.055;moonPivot.rotation.y=t*.42;stars.rotation.y=t*.003;dust.rotation.y=-t*.018;
   planetObjects.forEach(o=>{o.pivot.rotation.y=t*o.def.speed+o.def.phase;o.planet.rotation.y=t*.3});
   if(cameraTarget){camera.position.x+=(cameraTarget.x*.28-camera.position.x)*Math.min(1,delta*2.5);camera.position.y+=(cameraTarget.y-camera.position.y)*Math.min(1,delta*2.5);camera.position.z+=(cameraTarget.z-camera.position.z)*Math.min(1,delta*2.5);}
-  renderer.render(scene,camera);animationFrame=requestAnimationFrame(renderFrame);
+  composer.render();animationFrame=requestAnimationFrame(renderFrame);
  }
  const observer=new IntersectionObserver(entries=>{sceneVisible=entries[0]?.isIntersecting??true;scheduleRender();},{threshold:0});
  observer.observe(mount);
