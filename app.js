@@ -118,7 +118,7 @@ try{
  if(reduced.addEventListener)reduced.addEventListener("change",scheduleRender);else reduced.addListener(scheduleRender);
  scheduleRender();
 }catch(error){console.warn("Three.js scene could not be initialized; using accessible fallback.",error);mount.innerHTML=fallback;mount.classList.add("webgl-fallback");}
-viewToggle.addEventListener("click",()=>{exploreMode=!exploreMode;viewToggle.setAttribute("aria-pressed",String(exploreMode));viewToggle.textContent=exploreMode?"Exit 3D Explore":"Explore 3D";mount.classList.toggle("explore-mode",exploreMode);if(exploreMode){mount.scrollIntoView({behavior:reduced.matches?"auto":"smooth",block:"center"});}else goTo("home");});
+viewToggle.addEventListener("click",()=>{exploreMode=!exploreMode;viewToggle.setAttribute("aria-pressed",String(exploreMode));viewToggle.textContent=exploreMode?"Exit 3D Explore":"Explore 3D";mount.classList.toggle("explore-mode",exploreMode);viewToggle.classList.toggle("is-explore",exploreMode);if(exploreMode){mount.scrollIntoView({behavior:reduced.matches?"auto":"smooth",block:"center"});}else goTo("home");});
 
 // Scroll reveals, section-aware nav, progress and top control.
 const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");revealObserver.unobserve(entry.target);}}),{threshold:.12});
