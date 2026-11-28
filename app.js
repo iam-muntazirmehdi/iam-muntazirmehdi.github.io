@@ -55,7 +55,11 @@ destinations.forEach((d,i)=>{
  const p=makePlanet(d.radius,d.color,.25,.55);p.position.x=d.orbit;p.userData={key:d.key,name:d.name};pivot.add(p);
  const glow=new THREE.Mesh(new THREE.SphereGeometry(d.radius*1.22,24,20),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.11,side:THREE.BackSide}));glow.position.copy(p.position);pivot.add(glow);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(d.radius*1.45,.009,6,80),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.65}));ring.position.copy(p.position);ring.rotation.x=1.1+i*.13;pivot.add(ring);
- const tag=labelSprite(d.name);tag.position.set(d.orbit,d.radius+.45,0);pivot.add(tag);
+ const tag=labelSprite(d.name);
+ // Offset each label beyond its planet and alternate vertical lanes to prevent collisions.
+ tag.position.set(d.orbit+(i%2===0?0.82:-0.82),d.radius+(i%3===0?1.0:.68),i%2===0?.12:-.12);
+ tag.scale.set(1.72,.43,1);
+ pivot.add(tag);
  const orbitLine=new THREE.Mesh(new THREE.TorusGeometry(d.orbit,.006,4,160),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.13}));orbitLine.rotation.x=Math.PI/2;world.add(orbitLine);
  planetObjects.push({pivot,planet:p,def:d});
 });
@@ -74,7 +78,12 @@ let dragging=false,downX=0,downY=0,lastX=0,lastY=0,dragged=false,targetRot=0,tar
 renderer.domElement.addEventListener("pointerdown",e=>{dragging=true;dragged=false;downX=lastX=e.clientX;downY=lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>5)dragged=true;targetRot+=dx*.004;targetTilt=THREE.MathUtils.clamp(targetTilt+dy*.002,-.35,.35);lastX=e.clientX;lastY=e.clientY});
 renderer.domElement.addEventListener("pointerup",()=>{dragging=false});
-renderer.domElement.addEventListener("wheel",e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.012,10,24)},{passive:true});
+let exploreMode=false;
+renderer.domElement.addEventListener("wheel",e=>{
+ if(!exploreMode)return;
+ e.preventDefault();
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.012,10,24);
+},{passive:false});
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 renderer.domElement.addEventListener("click",e=>{if(dragged)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(planetObjects.map(x=>x.planet),false);if(hits.length)openSection(hits[0].object.userData.key)});
 const clock=new THREE.Clock();
@@ -84,7 +93,15 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
 animate();
 
 function openSection(key){const el=document.getElementById(key);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
-document.getElementById("viewToggle").addEventListener("click",()=>{document.getElementById("universe").scrollIntoView({behavior:"smooth",block:"center"});camera.position.z=12});
+const viewToggle=document.getElementById("viewToggle");
+viewToggle.setAttribute("aria-pressed","false");
+viewToggle.addEventListener("click",()=>{
+ exploreMode=!exploreMode;
+ viewToggle.textContent=exploreMode?"Exit 3D Explore":"Explore 3D";
+ viewToggle.setAttribute("aria-pressed",String(exploreMode));
+ mount.classList.toggle("explore-mode",exploreMode);
+ if(exploreMode){mount.scrollIntoView({behavior:"smooth",block:"center"});camera.position.z=12;}
+});
 document.getElementById("year").textContent=new Date().getFullYear();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const chips=a=>a.map(x=>'<span class="chip">'+esc(x)+'</span>').join("");
@@ -106,14 +123,15 @@ document.getElementById("assistantLaunch").addEventListener("click",openAssistan
 document.getElementById("assistantClose").addEventListener("click",closeAssistant);
 function answer(q){const s=q.toLowerCase();
  if(/hello|hi |hey/.test(s))return "Hello! I'm Muntazir's portfolio guide. What would you like to explore?";
- if(/who is|intro|about|background/.test(s))return profile.name+" is a "+profile.title+" based in "+profile.location+". "+profile.introduction+" "+profile.objective;
+ // Project intent must be checked before generic "about" wording.
+ if(/echo vision|ekyc|project|career portal/.test(s))return profile.projects.map(x=>x.name+" — "+x.stack+". "+x.description).join("\n\n");
  if(/experience|career|work|job|bank/.test(s))return profile.experience.map(x=>x.role+" at "+x.company+" ("+x.period+"). "+x.description).join("\n\n");
- if(/project|echo|ekyc/.test(s))return profile.projects.map(x=>x.name+" — "+x.stack+". "+x.description).join("\n\n");
  if(/skill|stack|technology|tool/.test(s))return Object.entries(profile.skills).map(x=>x[0]+": "+x[1].join(", ")).join("\n");
  if(/education|degree|university|study/.test(s))return profile.education.map(x=>x.degree+" — "+x.institution+" ("+x.period+"). "+x.detail).join("\n\n");
- if(/research|computer vision|nlp|security|artificial intelligence|\bai\b/.test(s))return "Research interests: "+profile.research.join(", ")+".";
+ if(/research|computer vision|nlp|security|artificial intelligence|\\bai\\b/.test(s))return "Research interests: "+profile.research.join(", ")+".";
  if(/certificate|course/.test(s))return "Certificates: "+profile.certificates.join("; ")+".";
- if(/contact|email|linkedin|github|phone/.test(s))return "Email: "+profile.email+"\nPhone: "+profile.phone+"\nLinkedIn: "+profile.linkedin+"\nGitHub: "+profile.github;
+ if(/contact|email|linkedin|github|phone/.test(s))return "Email: "+profile.email+"\\nPhone: "+profile.phone+"\\nLinkedIn: "+profile.linkedin+"\\nGitHub: "+profile.github;
+ if(/who is|intro|about|background/.test(s))return profile.name+" is a "+profile.title+" based in "+profile.location+". "+profile.introduction+" "+profile.objective;
  if(/cv|resume/.test(s))return "A downloadable CV will be added when the latest PDF is supplied.";
  return "I can answer questions about Muntazir's introduction, experience, education, skills, projects, certificates and research interests. Try asking about Echo Vision.";
 }
